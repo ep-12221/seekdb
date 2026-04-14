@@ -266,6 +266,13 @@ int ObJitMemory::protect_mapped_memory(const ObJitMemoryBlock &block,
         }
       }
     } while (-1 == tmp_ret && 12 == errno);
+    if (0 == tmp_ret && (p_flags & PROT_EXEC) && is_code_memory) {
+#if defined(__aarch64__)
+      // ARM64 requires an explicit instruction cache flush after JIT code is
+      // written and the page is made executable; x86 does not.
+      __builtin___clear_cache(block.addr_, block.addr_ + block.size_);
+#endif
+    }
     // `-1 == tmp_ret` means `mprotect` failed, `12 == errno` means `Cannot allocate memory`
 #endif
   }
