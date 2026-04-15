@@ -38,7 +38,6 @@ if(WIN32)
   # Binaries -> bin/
   install(PROGRAMS
     ${CMAKE_BINARY_DIR}/src/observer/seekdb.exe
-    ${CMAKE_BINARY_DIR}/src/observer/observer.exe
     DESTINATION bin
     COMPONENT server)
 
@@ -47,14 +46,12 @@ if(WIN32)
   # all DLL dependencies of the built executables — similar to how MySQL bundles
   # its runtime libraries into the MSI package.
   set(_SEEKDB_EXE "${CMAKE_BINARY_DIR}/src/observer/seekdb.exe")
-  set(_OBSERVER_EXE "${CMAKE_BINARY_DIR}/src/observer/observer.exe")
   set(_VCPKG_BIN_DIR "${OB_VCPKG_DIR}/bin")
 
   file(WRITE "${CMAKE_BINARY_DIR}/_bundle_dlls.cmake.in" [=[
 file(GET_RUNTIME_DEPENDENCIES
   EXECUTABLES
     "@_SEEKDB_EXE@"
-    "@_OBSERVER_EXE@"
   RESOLVED_DEPENDENCIES_VAR _resolved
   UNRESOLVED_DEPENDENCIES_VAR _unresolved
   CONFLICTING_DEPENDENCIES_PREFIX _conflicts
@@ -164,6 +161,23 @@ message(STATUS "Bundled ${_bundled} runtime DLLs into bin/")
       tools/windows/seekdb_manage.ps1
       DESTINATION bin
       COMPONENT server)
+  endif()
+
+  # seekdb Configurator -> bin/
+  # Built by 'dotnet publish' (self-contained single-file) before cpack runs.
+  # build.ps1 places the output under tools/windows/seekdbConfigurator/publish/.
+  set(_CONFIGURATOR_EXE
+    "${CMAKE_SOURCE_DIR}/tools/windows/seekdbConfigurator/publish/seekdbConfigurator.exe")
+  if(EXISTS "${_CONFIGURATOR_EXE}")
+    install(PROGRAMS "${_CONFIGURATOR_EXE}"
+      DESTINATION bin
+      COMPONENT server)
+  else()
+    message(WARNING
+      "seekdbConfigurator.exe not found at ${_CONFIGURATOR_EXE}. "
+      "The MSI will not include the post-install Configurator wizard. "
+      "Run 'dotnet publish' on seekdbConfigurator.csproj first, or use "
+      "'build.ps1 package' which does this automatically.")
   endif()
 
   # TODO: Utils (ob_admin/ob_error) — uncomment when Windows tool builds are ready
